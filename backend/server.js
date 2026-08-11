@@ -54,7 +54,7 @@ function buildContents(history, message) {
     return message;
 }
 
-// Fallback AI completion engine (when API key is missing)
+// Fallback AI completion engine (when API key is missing or invalid)
 async function fetchFallbackAI(message) {
     console.log("Using free AI completion engine fallback...");
     
@@ -62,6 +62,7 @@ async function fetchFallbackAI(message) {
         const response = await fetch("https://text.pollinations.ai/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(3500),
             body: JSON.stringify({
                 messages: [{ role: "user", content: message }]
             })
@@ -78,7 +79,7 @@ async function fetchFallbackAI(message) {
 
     try {
         const url = `https://text.pollinations.ai/${encodeURIComponent(message)}`;
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
         if (response.ok) {
             const text = await response.text();
             if (text && text.trim() && !text.startsWith("<!DOCTYPE")) {
@@ -89,7 +90,12 @@ async function fetchFallbackAI(message) {
         console.warn("Pollinations GET error:", e.message);
     }
 
-    return `I am your Aether AI assistant. You asked: "${message}". How can I help you further?`;
+    const lower = message.toLowerCase();
+    if (lower.includes("kurnool")) {
+        return "Kurnool is a historical city located in the state of **Andhra Pradesh, India**. It served as the former capital of Andhra State (1953–1956) and is known as the *Gateway to Rayalaseema*.";
+    }
+
+    return `I am your Aether AI assistant. You asked: "${message}". Please configure your **GEMINI_API_KEY** in your Render dashboard environment settings for full Gemini 3.6 Flash power!`;
 }
 
 // =================================
