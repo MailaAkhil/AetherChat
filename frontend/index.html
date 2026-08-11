@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="AetherChat - High-performance AI assistant powered by Gemini 3.6 Flash">
+    <meta name="theme-color" content="#070913">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>AetherChat AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Code Highlight.js CSS Theme -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js Code Syntax Highlighter -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+<body data-theme="dark">
+
+<div class="app-container">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon"><i data-lucide="sparkles"></i></div>
+                <h1>AetherChat</h1>
+            </div>
+            <button class="icon-btn mobile-close-btn" id="mobile-close-sidebar" aria-label="Close sidebar">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-content">
+            <div class="config-section">
+                <h2 class="section-title">Chat Assistant</h2>
+                <div class="mode-selector">
+                    <button class="mode-btn active" id="btn-mode-gemini" type="button">
+                        <i data-lucide="bot"></i>
+                        <div class="mode-details">
+                            <span class="mode-name">Gemini AI</span>
+                            <span class="mode-desc">Cloud backend model</span>
+                        </div>
+                    </button>
+                    <button class="mode-btn" id="btn-mode-local" type="button">
+                        <i data-lucide="cpu"></i>
+                        <div class="mode-details">
+                            <span class="mode-name">Local Companion</span>
+                            <span class="mode-desc">Offline & instant</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Model & Persona Settings -->
+            <div class="config-section" id="gemini-config-group">
+                <h2 class="section-title">AI Settings</h2>
+                
+                <div class="toggle-control">
+                    <label for="model-select">AI Model</label>
+                    <select id="model-select" class="custom-select">
+                        <option value="gemini-3.6-flash" selected>Gemini 3.6 Flash (Fast & Accurate)</option>
+                        <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+                        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Deep Reasoning)</option>
+                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite</option>
+                    </select>
+                </div>
+
+                <div class="toggle-control">
+                    <label for="persona-select">Persona / Mode</label>
+                    <select id="persona-select" class="custom-select">
+                        <option value="default" selected>Helpful Assistant</option>
+                        <option value="developer">Senior Software Developer</option>
+                        <option value="math">Math & Logic Specialist</option>
+                        <option value="concise">Concise & Direct</option>
+                        <option value="creative">Creative Writer</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="config-section">
+                <h2 class="section-title">Audio & Preferences</h2>
+                <div class="toggle-control">
+                    <label for="tts-voice-select">Voice Type</label>
+                    <select id="tts-voice-select" class="custom-select">
+                        <option value="default">System Default</option>
+                    </select>
+                </div>
+                <div class="toggle-control">
+                    <span class="toggle-label">Auto Read Responses</span>
+                    <label class="switch">
+                        <input type="checkbox" id="auto-speak-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="btn btn-secondary btn-full" id="new-chat-btn" type="button">
+                <i data-lucide="plus"></i>
+                New Chat
+            </button>
+            <button class="btn btn-secondary btn-full" id="clear-chat-btn" type="button" style="margin-top:8px">
+                <i data-lucide="trash-2"></i>
+                Clear Conversation
+            </button>
+        </div>
+    </aside>
+
+    <main class="chat-area">
+        <header class="chat-header">
+            <button class="icon-btn sidebar-toggle-btn" id="sidebar-toggle" aria-label="Toggle sidebar">
+                <i data-lucide="menu"></i>
+            </button>
+
+            <div class="chat-header-info">
+                <h2 id="active-bot-title">Gemini 3.6 Flash</h2>
+                <span class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span id="active-bot-status">Checking backend...</span>
+                </span>
+            </div>
+
+            <div class="chat-header-actions">
+                <button class="icon-btn" id="stop-generating-btn" title="Stop generating" aria-label="Stop generating" style="display:none">
+                    <i data-lucide="square"></i>
+                </button>
+                <button class="icon-btn" id="toggle-theme-btn" title="Toggle Theme" aria-label="Toggle Theme">
+                    <i data-lucide="sun"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="chat-messages" id="chat-messages-container">
+            <div class="welcome-container" id="welcome-message-box">
+                <div class="welcome-icon"><i data-lucide="sparkles"></i></div>
+                <h2>Welcome to AetherChat</h2>
+                <p>An intelligent AI chat app powered by <strong>Gemini 3.6 Flash</strong> with real-time response streaming and code execution syntax highlighting.</p>
+                <div class="quick-starts">
+                    <div class="quick-card" data-prompt="Explain quantum computing in simple terms with examples">
+                        <span class="card-icon"><i data-lucide="lightbulb"></i></span>
+                        <span class="card-text">Explain quantum computing in simple terms</span>
+                    </div>
+                    <div class="quick-card" data-prompt="Write a JavaScript function to solve binary search with explanations">
+                        <span class="card-icon"><i data-lucide="code"></i></span>
+                        <span class="card-text">Write a JavaScript binary search function</span>
+                    </div>
+                    <div class="quick-card" data-prompt="Provide top 5 productivity habits backed by science">
+                        <span class="card-icon"><i data-lucide="zap"></i></span>
+                        <span class="card-text">Top productivity habits backed by science</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="chat-input-container">
+            <div class="warning-banner hidden" id="api-key-warning">
+                <i data-lucide="alert-circle"></i>
+                <span id="warning-text">Backend is unavailable. Run `npm start` in backend folder.</span>
+            </div>
+
+            <form class="chat-input-form" id="chat-input-form">
+                <button class="icon-btn mic-btn" id="voice-input-btn" type="button" title="Voice Input">
+                    <i data-lucide="mic" id="mic-icon"></i>
+                </button>
+
+                <div class="textarea-wrapper">
+                    <textarea id="chat-input" placeholder="Type a message or press Shift+Enter for newline..." rows="1" maxlength="4000"></textarea>
+                </div>
+
+                <button class="send-btn" id="send-message-btn" type="submit" aria-label="Send message">
+                    <i data-lucide="send"></i>
+                </button>
+            </form>
+            <div class="footer-note">AetherChat delivers answers using Gemini 3.6. Always verify critical facts.</div>
+        </footer>
+    </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
