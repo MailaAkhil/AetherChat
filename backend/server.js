@@ -117,7 +117,7 @@ app.get("/api/health", (req, res) => {
 app.post("/api/chat", async (req, res) => {
     const message = String(req.body?.message || "").trim();
     const modelToUse = req.body?.model || GEMINI_MODEL;
-    const systemInstruction = req.body?.systemInstruction || "You are Aether AI, a highly intelligent, precise, helpful, and friendly AI assistant. Answer accurately, structure your responses clearly using Markdown, provide well-formatted code snippets with accurate programming language syntax, and give concise yet comprehensive explanations.";
+    const systemInstruction = req.body?.systemInstruction || "You are Aether Study AI, a highly intelligent, precise, helpful, and friendly AI study assistant. Answer accurately, structure your responses clearly using Markdown, provide well-formatted code snippets with accurate programming language syntax, and give concise yet comprehensive explanations.";
 
     if (!message) {
         return res.status(400).json({
@@ -193,7 +193,7 @@ app.post("/api/chat", async (req, res) => {
 app.post("/api/chat/stream", async (req, res) => {
     const message = String(req.body?.message || "").trim();
     const modelToUse = req.body?.model || GEMINI_MODEL;
-    const systemInstruction = req.body?.systemInstruction || "You are Aether AI, a highly intelligent, precise, helpful, and friendly AI assistant. Answer accurately, structure your responses clearly using Markdown, provide well-formatted code snippets with accurate programming language syntax, and give concise yet comprehensive explanations.";
+    const systemInstruction = req.body?.systemInstruction || "You are Aether Study AI, a highly intelligent, precise, helpful, and friendly AI study assistant. Answer accurately, structure your responses clearly using Markdown, provide well-formatted code snippets with accurate programming language syntax, and give concise yet comprehensive explanations.";
 
     if (!message) {
         return res.status(400).json({ error: "Message is required." });

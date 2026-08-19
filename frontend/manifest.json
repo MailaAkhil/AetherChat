@@ -1,7 +1,7 @@
 {
-  "name": "AetherChat AI",
-  "short_name": "AetherChat",
-  "description": "Full-stack AI assistant powered by Gemini 3.6 Flash",
+  "name": "Aether Study Chat",
+  "short_name": "Aether Study",
+  "description": "Full-stack AI study assistant powered by Gemini 3.6 Flash",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#070913",
