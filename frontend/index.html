@@ -61,6 +61,19 @@
                 </div>
             </div>
 
+            <!-- Chat History List -->
+            <div class="config-section" id="chat-history-section">
+                <div class="section-header-flex">
+                    <h2 class="section-title">Saved Study Chats</h2>
+                    <span class="session-count-badge" id="session-count-badge">0</span>
+                </div>
+                <div class="history-list-container" id="history-list-container">
+                    <div class="history-list" id="history-list">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
             <!-- Model & Persona Settings -->
             <div class="config-section" id="gemini-config-group">
                 <h2 class="section-title">AI Settings</h2>
@@ -110,9 +123,13 @@
                 <i data-lucide="plus"></i>
                 New Chat
             </button>
+            <button class="btn btn-secondary btn-full" id="export-notes-btn" type="button" style="margin-top:8px">
+                <i data-lucide="download"></i>
+                Export Study Notes
+            </button>
             <button class="btn btn-secondary btn-full" id="clear-chat-btn" type="button" style="margin-top:8px">
                 <i data-lucide="trash-2"></i>
-                Clear Conversation
+                Clear All History
             </button>
         </div>
     </aside>
@@ -134,6 +151,9 @@
             <div class="chat-header-actions">
                 <button class="icon-btn" id="stop-generating-btn" title="Stop generating" aria-label="Stop generating" style="display:none">
                     <i data-lucide="square"></i>
+                </button>
+                <button class="icon-btn" id="export-header-btn" title="Export Chat Notes" aria-label="Export Chat Notes">
+                    <i data-lucide="download"></i>
                 </button>
                 <button class="icon-btn" id="toggle-theme-btn" title="Toggle Theme" aria-label="Toggle Theme">
                     <i data-lucide="sun"></i>

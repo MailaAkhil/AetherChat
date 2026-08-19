@@ -8,7 +8,9 @@ const state = {
     chatMode: localStorage.getItem("aether-mode") || "gemini",
     selectedModel: localStorage.getItem("aether-model") || "gemini-3.6-flash",
     selectedPersona: localStorage.getItem("aether-persona") || "default",
-    history: JSON.parse(localStorage.getItem("aether-history") || "[]"),
+    sessions: JSON.parse(localStorage.getItem("aether-study-sessions") || "[]"),
+    activeSessionId: localStorage.getItem("aether-active-session") || null,
+    history: [],
     autoSpeak: localStorage.getItem("aether-autospeak") === "true",
     isRecording: false,
     backendOnline: false,
@@ -56,7 +58,11 @@ const dom = {
 
     themeBtn: document.getElementById("toggle-theme-btn"),
     newChatBtn: document.getElementById("new-chat-btn"),
-    clearChatBtn: document.getElementById("clear-chat-btn")
+    clearChatBtn: document.getElementById("clear-chat-btn"),
+    exportNotesBtn: document.getElementById("export-notes-btn"),
+    exportHeaderBtn: document.getElementById("export-header-btn"),
+    historyList: document.getElementById("history-list"),
+    sessionBadge: document.getElementById("session-count-badge")
 };
 
 let activeController = null;
@@ -80,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initializeEventListeners();
 
     updateConfigUI();
-    renderHistory();
+    initSessions();
 
     if (typeof lucide !== "undefined") {
         lucide.createIcons();
@@ -185,11 +191,20 @@ function initializeEventListeners() {
 
     // New Chat & Clear Chat
     if (dom.newChatBtn) {
-        dom.newChatBtn.addEventListener("click", newChat);
+        dom.newChatBtn.addEventListener("click", createNewSession);
     }
 
     if (dom.clearChatBtn) {
-        dom.clearChatBtn.addEventListener("click", clearConversation);
+        dom.clearChatBtn.addEventListener("click", clearAllSessions);
+    }
+
+    // Export Notes Buttons
+    if (dom.exportNotesBtn) {
+        dom.exportNotesBtn.addEventListener("click", exportActiveSessionNotes);
+    }
+
+    if (dom.exportHeaderBtn) {
+        dom.exportHeaderBtn.addEventListener("click", exportActiveSessionNotes);
     }
 
     // TTS Auto speak toggle
@@ -696,29 +711,165 @@ function generateLocalResponse(message) {
 }
 
 // ============================================
-// HISTORY & CLEARING
+// MULTI-SESSION STUDY CHAT HISTORY & EXPORT
 // ============================================
-function saveHistory() {
-    localStorage.setItem("aether-history", JSON.stringify(state.history));
-}
-
-function renderHistory() {
-    if (!state.history || state.history.length === 0) return;
-
-    if (dom.welcomeBox) {
-        dom.welcomeBox.remove();
-        dom.welcomeBox = null;
+function initSessions() {
+    // Migration from single legacy history
+    const legacyHistory = JSON.parse(localStorage.getItem("aether-history") || "[]");
+    if ((!state.sessions || state.sessions.length === 0) && legacyHistory.length > 0) {
+        const firstUserMsg = legacyHistory.find(m => m.sender === "user");
+        const title = firstUserMsg ? firstUserMsg.text.slice(0, 30) + "..." : "Saved Study Chat";
+        const session = {
+            id: "session_" + Date.now(),
+            title: title,
+            timestamp: Date.now(),
+            messages: legacyHistory
+        };
+        state.sessions = [session];
+        state.activeSessionId = session.id;
+        saveSessions();
     }
 
+    if (state.sessions && state.sessions.length > 0) {
+        if (!state.activeSessionId || !state.sessions.some(s => s.id === state.activeSessionId)) {
+            state.activeSessionId = state.sessions[0].id;
+        }
+        loadActiveSession();
+    } else {
+        createNewSession();
+    }
+}
+
+function createNewSession() {
+    const newSession = {
+        id: "session_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4),
+        title: "New Study Session",
+        timestamp: Date.now(),
+        messages: []
+    };
+    if (!state.sessions) state.sessions = [];
+    state.sessions.unshift(newSession);
+    state.activeSessionId = newSession.id;
+    state.history = newSession.messages;
+    saveSessions();
+    renderSessionList();
+    renderActiveSessionMessages();
+    if (dom.chatInput) dom.chatInput.focus();
+    return newSession;
+}
+
+function loadActiveSession() {
+    const current = state.sessions.find(s => s.id === state.activeSessionId);
+    if (current) {
+        state.history = current.messages;
+    } else {
+        createNewSession();
+        return;
+    }
+    renderActiveSessionMessages();
+    renderSessionList();
+}
+
+function saveSessions() {
+    localStorage.setItem("aether-study-sessions", JSON.stringify(state.sessions));
+    localStorage.setItem("aether-active-session", state.activeSessionId || "");
+}
+
+function saveHistory() {
+    let current = state.sessions.find(s => s.id === state.activeSessionId);
+    if (!current) {
+        current = createNewSession();
+    }
+    current.messages = state.history;
+    
+    // Auto update title based on first user message
+    if (current.title === "New Study Session" || current.title.startsWith("New Session")) {
+        const firstUserMsg = state.history.find(m => m.sender === "user");
+        if (firstUserMsg) {
+            current.title = firstUserMsg.text.slice(0, 30) + (firstUserMsg.text.length > 30 ? "..." : "");
+        }
+    }
+    saveSessions();
+    renderSessionList();
+}
+
+function renderSessionList() {
+    if (!dom.historyList) return;
+    dom.historyList.innerHTML = "";
+
+    if (dom.sessionBadge) {
+        dom.sessionBadge.textContent = state.sessions ? state.sessions.length : 0;
+    }
+
+    if (!state.sessions || state.sessions.length === 0) {
+        dom.historyList.innerHTML = `<div class="empty-history-text">No saved study chats yet</div>`;
+        return;
+    }
+
+    state.sessions.forEach(sess => {
+        const item = document.createElement("div");
+        item.className = `history-item ${sess.id === state.activeSessionId ? "active" : ""}`;
+        
+        const content = document.createElement("div");
+        content.className = "history-item-content";
+        content.innerHTML = `<i data-lucide="message-square"></i><span class="history-item-title">${escapeHtml(sess.title)}</span>`;
+        content.addEventListener("click", () => switchSession(sess.id));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "history-item-delete";
+        deleteBtn.title = "Delete chat session";
+        deleteBtn.innerHTML = `<i data-lucide="trash-2"></i>`;
+        deleteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteSession(sess.id);
+        });
+
+        item.appendChild(content);
+        item.appendChild(deleteBtn);
+        dom.historyList.appendChild(item);
+    });
+
+    if (typeof lucide !== "undefined") lucide.createIcons();
+}
+
+function switchSession(sessionId) {
+    if (state.activeSessionId === sessionId) return;
+    state.activeSessionId = sessionId;
+    saveSessions();
+    loadActiveSession();
+}
+
+function deleteSession(sessionId) {
+    state.sessions = state.sessions.filter(s => s.id !== sessionId);
+    if (state.activeSessionId === sessionId) {
+        state.activeSessionId = state.sessions.length > 0 ? state.sessions[0].id : null;
+        if (state.activeSessionId) {
+            loadActiveSession();
+        } else {
+            createNewSession();
+        }
+    } else {
+        saveSessions();
+        renderSessionList();
+    }
+}
+
+function renderActiveSessionMessages() {
+    if (!dom.messagesContainer) return;
+    dom.messagesContainer.innerHTML = "";
+
+    if (!state.history || state.history.length === 0) {
+        showWelcomeBox();
+        return;
+    }
+
+    dom.welcomeBox = null;
     state.history.forEach(item => {
         addMessage(item.sender, item.text);
     });
 }
 
-function clearConversation() {
-    state.history = [];
-    localStorage.removeItem("aether-history");
-
+function showWelcomeBox() {
     dom.messagesContainer.innerHTML = `
         <div class="welcome-container" id="welcome-message-box">
             <div class="welcome-icon"><i data-lucide="sparkles"></i></div>
@@ -746,9 +897,43 @@ function clearConversation() {
     initializeQuickCards();
 }
 
-function newChat() {
-    clearConversation();
-    if (dom.chatInput) dom.chatInput.focus();
+function clearAllSessions() {
+    if (confirm("Are you sure you want to delete all saved study chats?")) {
+        state.sessions = [];
+        state.activeSessionId = null;
+        localStorage.removeItem("aether-study-sessions");
+        localStorage.removeItem("aether-active-session");
+        localStorage.removeItem("aether-history");
+        createNewSession();
+    }
+}
+
+function exportActiveSessionNotes() {
+    const current = state.sessions.find(s => s.id === state.activeSessionId);
+    if (!current || !current.messages || current.messages.length === 0) {
+        alert("No study messages in the current chat session to export!");
+        return;
+    }
+
+    let markdown = `# ${current.title}\n\n`;
+    markdown += `*Exported from Aether Study Chat on ${new Date().toLocaleString()}*\n\n---\n\n`;
+
+    current.messages.forEach(msg => {
+        const sender = msg.sender === "user" ? "👤 User" : "✨ Aether Study AI";
+        const dateStr = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString() : "";
+        markdown += `### ${sender} ${dateStr ? `_(${dateStr})_` : ""}\n\n${msg.text}\n\n---\n\n`;
+    });
+
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeTitle = current.title.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 30);
+    a.href = url;
+    a.download = `AetherStudyNotes_${safeTitle}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
 
 // Quick start card event binding
