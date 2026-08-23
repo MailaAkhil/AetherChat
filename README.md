@@ -343,5 +343,12 @@ Planned improvements include:
 📱 Responsive interface
 📦 Portable architecture
 🚀 Deployed on Render
-⭐ AetherChat
-<p align="center"> <b>📚 Learn with curiosity. Ask with confidence. Understand with AetherChat. 🤖</b> </p> <p align="center"> 🌐 <a href="https://aetherchat-ykt0.onrender.com/">Open AetherChat</a> </p> ```
+# ⭐ AetherChat
+
+<p align="center">
+  <b>📚 Learn with curiosity. Ask with confidence. Understand with AetherChat. 🤖</b>
+</p>
+
+<p align="center">
+  🌐 <a href="https://aetherchat-ykt0.onrender.com/">Open AetherChat</a>
+</p>
