@@ -408,7 +408,7 @@ AetherChat is especially useful for students who want to:
 AetherChat can be extended into a more complete AI-powered learning platform.
 
 Planned improvements include:
-
+- 🔐 User authentication and accounts
 - 📚 Subject-specific study modes
 - 🧠 AI-generated quizzes
 - 📝 Automatic study notes
